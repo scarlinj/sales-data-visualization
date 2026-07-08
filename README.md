@@ -2,6 +2,10 @@
 
 A highly polished, premium sales and order intelligence center. Built using **React (Vite) + Tailwind CSS**, featuring fluid motion animations via **Framer Motion** and fully responsive data visualizations with **Recharts**.
 
+You can find the app [here](https://interactive-sales-and-orders-dashboard-389764326497.us-east1.run.app).
+
+![Image of the homepage](./Sales%20Dashboard.png)
+
 ---
 
 ## 🔍 Ways to Uncover Data Insights
