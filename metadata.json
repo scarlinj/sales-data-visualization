@@ -1,0 +1,6 @@
+{
+  "name": "Interactive Sales and Orders Dashboard",
+  "description": "An interactive dashboard for analyzing product orders, sales revenue, payment methods, and daily performance trends with dynamic filters and visualizations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
