@@ -25,6 +25,7 @@ This interactive application goes beyond static data display, offering multiple 
 Your centralized operations control screen:
 * **Interactive KPI Cards**: Real-time snapshot metrics of **Total Revenue**, **Average Order Value (AOV)**, **Total Transactions**, and **Active Products** with dynamic percentage trend lines.
 * **Revenue Timeline Chart**: An elegant, shaded Area Chart detailing day-by-day sales velocity across the selected date range.
+
 * **Payment Share Distribution**: A circular Pie Chart dividing checkout shares.
 * **Top Products Leaderboard**: Quick view of best-selling inventory lines, equipped with animated visual progress bars mapping relative volume.
 * **Automated Data Insights**: A clean advisory panel that surfaces key patterns in the current slice (such as highest ticket items, dominant payment methods, and transaction density).
@@ -40,6 +41,7 @@ A deep dive into your product catalog:
 Time-based diagnostics to evaluate revenue performance:
 * **Weekday Revenue Density**: A Bar Chart distributing cumulative spending across weekdays (Monday through Sunday) to evaluate weekday vs. weekend performance.
 * **Cumulative Revenue Curve**: A sleek, high-precision Line Chart mapping progressive cash flow over the selected date range.
+![Image of the Revenue Timeline Chart](./Activity%20Overview.png)
 * **Time Period Diagnostics**: Key indicators highlighting the number of active trading days, average daily intake value, and single-day peak sales records.
 
 ### 4. 💳 Payments Tab
