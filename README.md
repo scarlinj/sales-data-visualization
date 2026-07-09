@@ -66,3 +66,15 @@ A secure and interactive ledger console:
 * **Styling**: Tailwind CSS
 * **Animations**: Framer Motion (`motion/react`)
 * **Visualization**: Recharts & Lucide Icons
+
+---
+
+## 📂 Dynamic Spreadsheet Upload & Ledger Integration
+The dashboard features an enterprise-grade spreadsheet ingestion tool designed to support custom business data with zero server-side exposure:
+
+* **Manage Data Panel**: Toggleable from the header. Allows users to drag & drop or select **CSV** and **JSON** files to feed directly into the visualization engines.
+![Image of the Manage Data Panel](./Upload%20Files.png)
+* **Auto-Detect Headers**: Automatically finds critical attributes (Order ID, Product Name, Price/Amount, Date, Payment Method) using advanced fuzzy string matcher synonyms.
+* **Smart Column Mapper**: If column headers differ, a manual drop-down selector guides users to match fields. Surfaces a live 3-row data preview instantly.
+* **Storage Resilience**: Custom spreadsheets are saved directly inside `localStorage` (offline-first). Refreshes and subsequent sessions retain your custom files.
+* **Source Management**: Option to toggle the "Static Baseline Set" on/off or delete individual files, automatically adjusting date/price bounds across all tabs dynamically.

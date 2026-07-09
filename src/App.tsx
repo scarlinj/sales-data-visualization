@@ -3,16 +3,17 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { motion } from "motion/react";
 import { ordersData } from "./data";
-import { ViewTab } from "./types";
+import { ViewTab, Order } from "./types";
 import { MetricCard } from "./components/MetricCard";
 import { OverviewTabContent } from "./components/OverviewTabContent";
 import { ProductsTabContent } from "./components/ProductsTabContent";
 import { TrendsTabContent } from "./components/TrendsTabContent";
 import { PaymentsTabContent } from "./components/PaymentsTabContent";
 import { TransactionsTabContent } from "./components/TransactionsTabContent";
+import { DataUploader } from "./components/DataUploader";
 import { filterOrders, formatCurrency } from "./utils";
 import {
   DollarSign,
@@ -27,9 +28,97 @@ import {
   ShieldCheck,
   CreditCard,
   Percent,
+  Database,
 } from "lucide-react";
 
 export default function App() {
+  // Manage uploaded data sources
+  const [includeBaseline, setIncludeBaseline] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem("dashboard_include_baseline");
+      return saved !== null ? JSON.parse(saved) : true;
+    } catch (e) {
+      return true;
+    }
+  });
+
+  interface CustomSheet {
+    name: string;
+    size: string;
+    count: number;
+    date: string;
+    data: Order[];
+  }
+
+  const [customSheets, setCustomSheets] = useState<CustomSheet[]>(() => {
+    try {
+      const saved = localStorage.getItem("dashboard_custom_sheets");
+      return saved !== null ? JSON.parse(saved) : [];
+    } catch (e) {
+      return [];
+    }
+  });
+
+  const [showUploader, setShowUploader] = useState(false);
+
+  // Computed combined orders list
+  const orders = useMemo(() => {
+    let list: Order[] = includeBaseline ? [...ordersData] : [];
+    customSheets.forEach((sh) => {
+      list = [...list, ...sh.data];
+    });
+    return list;
+  }, [includeBaseline, customSheets]);
+
+  // Compute bounds of active loaded orders to adapt slider ranges
+  const dataBounds = useMemo(() => {
+    if (orders.length === 0) {
+      return {
+        minDate: "2025-08-15",
+        maxDate: "2025-10-07",
+        maxPrice: 200,
+      };
+    }
+    let minD = orders[0].date;
+    let maxD = orders[0].date;
+    let maxP = orders[0].price;
+
+    orders.forEach((o) => {
+      if (o.date && o.date < minD) minD = o.date;
+      if (o.date && o.date > maxD) maxD = o.date;
+      if (o.price && o.price > maxP) maxP = o.price;
+    });
+
+    return {
+      minDate: minD || "2025-08-15",
+      maxDate: maxD || "2025-10-07",
+      maxPrice: Math.ceil(maxP) || 200,
+    };
+  }, [orders]);
+
+  // Save custom configurations
+  const handleToggleBaseline = (val: boolean) => {
+    setIncludeBaseline(val);
+    localStorage.setItem("dashboard_include_baseline", JSON.stringify(val));
+  };
+
+  const handleAddSheet = (sheet: CustomSheet) => {
+    const updated = [...customSheets, sheet];
+    setCustomSheets(updated);
+    localStorage.setItem("dashboard_custom_sheets", JSON.stringify(updated));
+  };
+
+  const handleRemoveSheet = (index: number) => {
+    const updated = customSheets.filter((_, i) => i !== index);
+    setCustomSheets(updated);
+    localStorage.setItem("dashboard_custom_sheets", JSON.stringify(updated));
+  };
+
+  const handleOverwriteAll = (sheets: CustomSheet[]) => {
+    setCustomSheets(sheets);
+    localStorage.setItem("dashboard_custom_sheets", JSON.stringify(sheets));
+  };
+
   // Global Filter States
   const [search, setSearch] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("All");
@@ -44,8 +133,16 @@ export default function App() {
 
   // Filter orders dynamically based on filter states
   const filteredOrders = useMemo(() => {
-    return filterOrders(ordersData, search, paymentMethod, minPrice, maxPrice, startDate, endDate);
-  }, [search, paymentMethod, minPrice, maxPrice, startDate, endDate]);
+    return filterOrders(orders, search, paymentMethod, minPrice, maxPrice, startDate, endDate);
+  }, [orders, search, paymentMethod, minPrice, maxPrice, startDate, endDate]);
+
+  // We reset slider bounds whenever orders dataset changes
+  useEffect(() => {
+    setMinPrice(0);
+    setMaxPrice(dataBounds.maxPrice);
+    setStartDate(dataBounds.minDate);
+    setEndDate(dataBounds.maxDate);
+  }, [orders, dataBounds.minDate, dataBounds.maxDate, dataBounds.maxPrice]);
 
   // Metric computations based on filtered set
   const metrics = useMemo(() => {
@@ -88,9 +185,9 @@ export default function App() {
     setSearch("");
     setPaymentMethod("All");
     setMinPrice(0);
-    setMaxPrice(200);
-    setStartDate("2025-08-15");
-    setEndDate("2025-10-07");
+    setMaxPrice(dataBounds.maxPrice);
+    setStartDate(dataBounds.minDate);
+    setEndDate(dataBounds.maxDate);
   };
 
   const isFilterActive = useMemo(() => {
@@ -98,11 +195,11 @@ export default function App() {
       search !== "" ||
       paymentMethod !== "All" ||
       minPrice !== 0 ||
-      maxPrice !== 200 ||
-      startDate !== "2025-08-15" ||
-      endDate !== "2025-10-07"
+      maxPrice !== dataBounds.maxPrice ||
+      startDate !== dataBounds.minDate ||
+      endDate !== dataBounds.maxDate
     );
-  }, [search, paymentMethod, minPrice, maxPrice, startDate, endDate]);
+  }, [search, paymentMethod, minPrice, maxPrice, startDate, endDate, dataBounds]);
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
@@ -124,6 +221,23 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowUploader(!showUploader)}
+              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
+                showUploader || customSheets.length > 0
+                  ? "bg-emerald-950/60 border-emerald-800/80 text-emerald-300 shadow-xs"
+                  : "bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-800"
+              }`}
+            >
+              <Database className="w-3.5 h-3.5" />
+              <span>Manage Data</span>
+              {customSheets.length > 0 && (
+                <span className="bg-emerald-500 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full leading-none">
+                  {customSheets.length}
+                </span>
+              )}
+            </button>
+
             <button
               onClick={() => setShowFilters(!showFilters)}
               className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
@@ -167,7 +281,7 @@ export default function App() {
                 Diagnostic Filter Deck
               </h3>
               <span className="text-[10px] bg-slate-800 font-bold text-slate-400 px-2 py-0.5 rounded">
-                Active criteria matches: {filteredOrders.length} / {ordersData.length} records
+                Active criteria matches: {filteredOrders.length} / {orders.length} records
               </span>
             </div>
 
@@ -207,8 +321,8 @@ export default function App() {
                 </label>
                 <input
                   type="date"
-                  min="2025-08-15"
-                  max="2025-10-07"
+                  min={dataBounds.minDate}
+                  max={dataBounds.maxDate}
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
                   className="w-full px-3 py-1.5 bg-slate-950 border border-slate-800 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors text-xs font-medium text-slate-200"
@@ -222,8 +336,8 @@ export default function App() {
                 </label>
                 <input
                   type="date"
-                  min="2025-08-15"
-                  max="2025-10-07"
+                  min={dataBounds.minDate}
+                  max={dataBounds.maxDate}
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
                   className="w-full px-3 py-1.5 bg-slate-950 border border-slate-800 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors text-xs font-medium text-slate-200"
@@ -241,8 +355,8 @@ export default function App() {
                 <input
                   type="range"
                   min="0"
-                  max="200"
-                  step="5"
+                  max={dataBounds.maxPrice}
+                  step={dataBounds.maxPrice > 1000 ? 50 : dataBounds.maxPrice > 500 ? 10 : 5}
                   value={minPrice}
                   onChange={(e) => setMinPrice(Number(e.target.value))}
                   className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
@@ -257,14 +371,31 @@ export default function App() {
                 <input
                   type="range"
                   min="0"
-                  max="200"
-                  step="5"
+                  max={dataBounds.maxPrice}
+                  step={dataBounds.maxPrice > 1000 ? 50 : dataBounds.maxPrice > 500 ? 10 : 5}
                   value={maxPrice}
                   onChange={(e) => setMaxPrice(Number(e.target.value))}
                   className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
                 />
               </div>
             </div>
+          </motion.div>
+        )}
+
+        {showUploader && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            className="overflow-hidden"
+          >
+            <DataUploader
+              customSheets={customSheets}
+              onAddSheet={handleAddSheet}
+              onRemoveSheet={handleRemoveSheet}
+              includeBaseline={includeBaseline}
+              onToggleBaseline={handleToggleBaseline}
+              onOverwriteAll={handleOverwriteAll}
+            />
           </motion.div>
         )}
 
@@ -350,7 +481,7 @@ export default function App() {
           ) : (
             <div className="outline-none">
               {activeTab === "overview" && (
-                <OverviewTabContent filteredOrders={filteredOrders} allOrders={ordersData} />
+                <OverviewTabContent filteredOrders={filteredOrders} allOrders={orders} />
               )}
               {activeTab === "products" && <ProductsTabContent filteredOrders={filteredOrders} />}
               {activeTab === "trends" && <TrendsTabContent filteredOrders={filteredOrders} />}
